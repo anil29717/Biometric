@@ -67,11 +67,16 @@ def decode_access_token(token: str, settings: Settings) -> TokenPayload:
 
 def session_cookie_kwargs(settings: Settings) -> dict:
     """Common Set-Cookie options for the admin session."""
+    samesite = settings.cookie_samesite
+    secure = settings.session_cookie_secure or settings.is_production
+    # Browsers require Secure when SameSite=None (cross-origin SPA on S3/CDN).
+    if samesite == "none":
+        secure = True
     return {
         "key": settings.session_cookie_name,
         "httponly": True,
-        "samesite": "lax",
-        "secure": settings.session_cookie_secure or settings.is_production,
+        "samesite": samesite,
+        "secure": secure,
         "max_age": settings.jwt_expire_minutes * 60,
         "path": "/",
     }

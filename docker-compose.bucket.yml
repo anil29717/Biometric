@@ -1,0 +1,18 @@
+# API + Postgres on the VM; React admin hosted on S3/CloudFront.
+#
+# Usage:
+#   1) Set CORS_ORIGINS to your SPA origin(s) in .env
+#   2) Set PUBLIC_SERVER_URL to this API host (devices use it)
+#   3) docker compose -f docker-compose.yml -f docker-compose.bucket.yml up -d --build
+#   4) Build SPA with VITE_API_BASE_URL=https://api.yourdomain.com and sync to the bucket
+#
+# See docs/BUCKET_FRONTEND.md
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile.api
+    volumes:
+      - ./nginx/default.api.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro

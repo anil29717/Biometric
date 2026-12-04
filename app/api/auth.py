@@ -91,11 +91,12 @@ def login(
 
 @router.post("/logout")
 def logout(response: Response, settings: Settings = Depends(get_settings)):
+    cookie = session_cookie_kwargs(settings)
     response.delete_cookie(
-        key=settings.session_cookie_name,
-        path="/",
-        samesite="lax",
-        secure=settings.session_cookie_secure or settings.is_production,
+        key=cookie["key"],
+        path=cookie["path"],
+        samesite=cookie["samesite"],
+        secure=cookie["secure"],
     )
     response.headers["Cache-Control"] = "no-store"
     return {"status": "logged_out"}

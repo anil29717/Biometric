@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     session_cookie_name: str = "biometric_session"
     # Set true behind HTTPS in production; false for local HTTP admin UI
     session_cookie_secure: bool = False
+    # lax | strict | none — use none when SPA is on another origin (S3/CDN)
+    session_cookie_samesite: str = "lax"
     # Escape hatch only when TLS terminates in front of the app
     allow_insecure_cookies: bool = False
     # Disable Swagger/OpenAPI in production by default
@@ -61,6 +63,7 @@ class Settings(BaseSettings):
     rate_limit_default: str = "120/minute"
     login_rate_limit: str = "10/minute"
 
+    # Comma-separated SPA origins (e.g. https://app.example.com,https://xxx.cloudfront.net)
     cors_origins: str = ""
 
     sensitive_header_names: List[str] = Field(
@@ -92,6 +95,16 @@ class Settings(BaseSettings):
         if not self.cors_origins.strip():
             return []
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    @property
+    def cookie_samesite(self) -> str:
+        """Normalize SameSite; force none when CORS SPA origins are configured."""
+        value = (self.session_cookie_samesite or "lax").strip().lower()
+        if self.cors_origin_list and value == "lax":
+            return "none"
+        if value not in {"lax", "strict", "none"}:
+            return "lax"
+        return value
 
 
 @lru_cache

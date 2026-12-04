@@ -89,6 +89,20 @@ docker compose restart
 ./scripts/backup_db.sh
 ```
 
+## Optional: SPA on S3, API on the VM
+
+```bash
+# On the VM — API/nginx without embedded React
+# Set CORS_ORIGINS=https://your-spa-origin in .env first
+docker compose -f docker-compose.yml -f docker-compose.bucket.yml up -d --build
+
+# On CI/laptop — build + upload
+export VITE_API_BASE_URL=https://api.yourdomain.com
+./scripts/deploy_frontend_s3.sh s3://your-admin-bucket
+```
+
+Details: [docs/BUCKET_FRONTEND.md](./docs/BUCKET_FRONTEND.md).
+
 ## Local Windows note
 
 On your laptop keep using HTTP:

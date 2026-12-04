@@ -144,8 +144,21 @@ Admin UI lives in `frontend/` and talks to the existing FastAPI backend.
 cd frontend
 npm install
 npm run dev
-# http://127.0.0.1:5173  (proxies /api to the Docker backend on :80)
+# http://127.0.0.1:5173  (proxies /api to the local API)
 ```
+
+### SPA on S3 + API/Postgres in Docker
+
+```bash
+# VM: API edge without embedded SPA
+docker compose -f docker-compose.yml -f docker-compose.bucket.yml up -d --build
+
+# Laptop/CI: build with API URL and sync to bucket
+export VITE_API_BASE_URL=https://api.attendance.example.com
+./scripts/deploy_frontend_s3.sh s3://your-admin-bucket
+```
+
+Full steps: **[docs/BUCKET_FRONTEND.md](./docs/BUCKET_FRONTEND.md)**.
 
 ## Local development (Docker, HTTP)
 

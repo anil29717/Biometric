@@ -1,3 +1,5 @@
+import { apiUrl } from './baseUrl'
+
 export type SessionUser = {
   username: string
   role: string
@@ -51,7 +53,8 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
+  const url = apiUrl(path)
+  const res = await fetch(url, {
     credentials: 'include',
     ...options,
     headers: {
