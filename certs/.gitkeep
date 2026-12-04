@@ -1,0 +1,8 @@
+# Place TLS certificates here for Docker Nginx:
+#   fullchain.pem
+#   privkey.pem
+#
+# For local development without real certs, generate a self-signed pair:
+#   openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+#     -keyout privkey.pem -out fullchain.pem \
+#     -subj "/CN=localhost"

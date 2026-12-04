@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-ink: #e8efe9;
+  --color-muted: #9aafa3;
+  --color-line: #2d3c35;
+  --color-panel: #17201c;
+  --color-panel-2: #1f2a25;
+  --color-bg: #0f1412;
+  --color-accent: #3d9b74;
+  --color-accent-2: #2f7a5b;
+  --color-ok: #4caf82;
+  --color-danger: #d45757;
+  --color-warn: #d4a017;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #1c3a2e 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #243028 0%, transparent 45%),
+    linear-gradient(180deg, var(--color-bg), #0c100e 100%);
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes rowFlash {
+  from { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+  to { background: transparent; }
+}
+
+.flash-new {
+  animation: rowFlash 1.2s ease;
+}
