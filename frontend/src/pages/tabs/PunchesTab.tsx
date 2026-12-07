@@ -46,30 +46,40 @@ export function PunchesTab() {
     }
   }, [])
 
+  const pullAll = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setAllMsg('')
+        setAllOk(true)
+      }
+      const params = new URLSearchParams({ page_size: '200' })
+      if (filters.employee_code.trim()) params.set('employee_code', filters.employee_code.trim())
+      if (filters.device_serial.trim()) params.set('device_serial', filters.device_serial.trim())
+      if (filters.start_date) params.set('start_date', new Date(filters.start_date).toISOString())
+      if (filters.end_date) params.set('end_date', new Date(filters.end_date).toISOString())
+      try {
+        const data = await PunchesApi.all(params)
+        setAll(data.items)
+        setAllTotal(data.total)
+        if (!silent) setAllMsg(`${data.total} records`)
+        setAllOk(true)
+      } catch (err) {
+        setAllOk(false)
+        setAllMsg(err instanceof Error ? err.message : 'Pull failed')
+      }
+    },
+    [filters],
+  )
+
   useEffect(() => {
     void loadLive(false)
-    const id = window.setInterval(() => void loadLive(true), LIVE_MS)
+    void pullAll(true)
+    const id = window.setInterval(() => {
+      void loadLive(true)
+      void pullAll(true)
+    }, LIVE_MS)
     return () => window.clearInterval(id)
-  }, [loadLive])
-
-  async function pullAll() {
-    setAllMsg('')
-    setAllOk(true)
-    const params = new URLSearchParams({ page_size: '200' })
-    if (filters.employee_code.trim()) params.set('employee_code', filters.employee_code.trim())
-    if (filters.device_serial.trim()) params.set('device_serial', filters.device_serial.trim())
-    if (filters.start_date) params.set('start_date', new Date(filters.start_date).toISOString())
-    if (filters.end_date) params.set('end_date', new Date(filters.end_date).toISOString())
-    try {
-      const data = await PunchesApi.all(params)
-      setAll(data.items)
-      setAllTotal(data.total)
-      setAllMsg(`${data.total} records`)
-    } catch (err) {
-      setAllOk(false)
-      setAllMsg(err instanceof Error ? err.message : 'Pull failed')
-    }
-  }
+  }, [loadLive, pullAll])
 
   return (
     <div className="grid gap-4">

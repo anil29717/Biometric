@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Download, Plus, RefreshCw } from 'lucide-react'
 import { DevicesApi, type Device } from '../../api/client'
 import { formatWhen } from '../../lib/format'
 import { Badge, Button, Field, Input, Msg, Panel, StatusPill } from '../../components/ui'
+
+const REFRESH_MS = 5000
 
 export function DevicesTab() {
   const [items, setItems] = useState<Device[]>([])
   const [total, setTotal] = useState(0)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState(true)
+  const [busyId, setBusyId] = useState<number | null>(null)
   const [form, setForm] = useState({
     serial_number: '',
     device_name: '',
@@ -27,7 +30,28 @@ export function DevicesTab() {
       setOk(false)
       setMsg(err instanceof Error ? err.message : 'Failed to load devices')
     })
+    const id = window.setInterval(() => {
+      void load().catch(() => {})
+    }, REFRESH_MS)
+    return () => window.clearInterval(id)
   }, [load])
+
+  async function syncLogs(device: Device) {
+    setBusyId(device.id)
+    setMsg('')
+    setOk(true)
+    try {
+      await DevicesApi.enqueueCommand(device.id, 'DATA_QUERY')
+      await DevicesApi.enqueueCommand(device.id, 'CHECK')
+      setMsg(`Sync queued for ${device.serial_number} — device will upload on next poll`)
+      await load()
+    } catch (err) {
+      setOk(false)
+      setMsg(err instanceof Error ? err.message : 'Sync failed')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -116,13 +140,14 @@ export function DevicesTab() {
                 <th className="border-b border-line py-2 pr-2 font-medium">Location</th>
                 <th className="border-b border-line py-2 pr-2 font-medium">Status</th>
                 <th className="border-b border-line py-2 pr-2 font-medium">Last seen</th>
-                <th className="border-b border-line py-2 font-medium">Punches</th>
+                <th className="border-b border-line py-2 pr-2 font-medium">Punches</th>
+                <th className="border-b border-line py-2 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-muted">
+                  <td colSpan={7} className="py-6 text-center text-muted">
                     No devices
                   </td>
                 </tr>
@@ -136,7 +161,18 @@ export function DevicesTab() {
                       <StatusPill status={d.status} />
                     </td>
                     <td className="border-b border-line py-2 pr-2">{formatWhen(d.last_seen_at)}</td>
-                    <td className="border-b border-line py-2">{d.total_punches_received}</td>
+                    <td className="border-b border-line py-2 pr-2">{d.total_punches_received}</td>
+                    <td className="border-b border-line py-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busyId === d.id}
+                        onClick={() => void syncLogs(d)}
+                      >
+                        <Download size={14} className="mr-2" />
+                        Sync logs
+                      </Button>
+                    </td>
                   </tr>
                 ))
               )}

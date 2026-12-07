@@ -28,11 +28,13 @@ def handshake_options_response(serial_number: str) -> ProtocolResponse:
     Values follow commonly published ADMS/Push option templates. Firmware may
     ignore unknown keys; verify against physical hardware before production use.
     """
+    # Stamp=0 asks the device to upload attendance logs from the beginning.
+    # Stamp=9999 made many firmwares skip ATTLOG push (server "already has" data).
     lines = [
         f"GET OPTION FROM: {serial_number}",
-        "Stamp=9999",
-        "OpStamp=9999",
-        "PhotoStamp=9999",
+        "Stamp=0",
+        "OpStamp=0",
+        "PhotoStamp=0",
         "ErrorDelay=60",
         "Delay=30",
         "TransTimes=00:00;14:00",

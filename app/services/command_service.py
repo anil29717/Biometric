@@ -18,6 +18,10 @@ SUPPORTED_ADMS_COMMANDS = {
     "INFO": "INFO",
     "CLEAR_LOG": "CLEAR LOG",
     "CHECK": "CHECK",
+    # Ask device to re-upload attendance buffer (firmware-dependent).
+    "DATA_QUERY": (
+        "DATA QUERY ATTLOG StartTime=2000-01-01 00:00:00 EndTime=2035-12-31 23:59:59"
+    ),
 }
 
 

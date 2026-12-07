@@ -28,7 +28,7 @@ export function SetupTab() {
         machine_fields: FieldRow[]
         steps: string[]
       }
-      let url = info.server_url
+      // Device ADMS uses HTTP/80 (API fields). Public URL override only changes host.
       let h = info.server_host
       let p = String(info.server_port)
       let https = info.use_https
@@ -36,24 +36,22 @@ export function SetupTab() {
       if (saved) {
         try {
           const parsed = new URL(saved)
-          url = saved.replace(/\/$/, '')
           h = parsed.hostname
-          p = parsed.port || (parsed.protocol === 'https:' ? '443' : '80')
-          https = parsed.protocol === 'https:'
         } catch {
           setOk(false)
           setMsg('Invalid URL')
         }
       }
-      setServerUrl(url)
+      const admsUrl = `http://${h}:${p}`
+      setServerUrl(admsUrl)
       setHost(h || '—')
       setPort(p)
       setHttpsOn(https ? 'ON' : 'OFF')
       setFields(
         (info.machine_fields || []).map((f) => {
           let value = f.value
-          if (f.label.includes('Server Address')) value = h || url
-          if (f.label.includes('Server URL')) value = url
+          if (f.label.includes('Server Address')) value = h || admsUrl
+          if (f.label.includes('Server URL')) value = admsUrl
           if (f.label.includes('Server Port')) value = p
           if (f.label.includes('HTTPS')) value = https ? 'ON' : 'OFF'
           return { label: f.label, value }
@@ -61,7 +59,7 @@ export function SetupTab() {
       )
       setSteps(
         (info.steps || []).map((step, index) => {
-          if (index === 3) return `Enter server host: ${h || url}`
+          if (index === 3) return `Enter server host: ${h || admsUrl}`
           if (index === 4) return `Enter server port: ${p}`
           if (index === 5) return `Set HTTPS/SSL to ${https ? 'ON' : 'OFF'}`
           return step

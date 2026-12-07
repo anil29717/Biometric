@@ -42,25 +42,34 @@ def connection_info(
     if port is None:
         port = 443 if parsed.scheme == "https" else 80
 
+    # Many ZK/ADMS firmwares speak plain HTTP and fail on self-signed TLS.
+    # Nginx serves /iclock on port 80 without redirect; devices should use that.
+    adms_port = 80
+    adms_https = False
+    adms_base = f"http://{host_only}:{adms_port}" if host_only else f"http://{parsed.netloc or 'SERVER'}:{adms_port}"
+
     serial_example = "YOUR_DEVICE_SERIAL"
     return {
         "server_url": base,
         "server_host": host_only,
-        "server_port": port,
+        "server_port": adms_port,
         "protocol": "ADMS / Push (iClock)",
-        "use_https": parsed.scheme == "https",
+        "use_https": adms_https,
+        "admin_api_url": base,
+        "admin_api_https": parsed.scheme == "https",
+        "admin_api_port": port,
         "adms_paths": {
-            "handshake": f"{base}/iclock/cdata?SN={serial_example}&options=all",
-            "attendance_push": f"{base}/iclock/cdata?SN={serial_example}&table=ATTLOG",
-            "command_poll": f"{base}/iclock/getrequest?SN={serial_example}",
-            "command_ack": f"{base}/iclock/devicecmd?SN={serial_example}",
+            "handshake": f"{adms_base}/iclock/cdata?SN={serial_example}&options=all",
+            "attendance_push": f"{adms_base}/iclock/cdata?SN={serial_example}&table=ATTLOG",
+            "command_poll": f"{adms_base}/iclock/getrequest?SN={serial_example}",
+            "command_ack": f"{adms_base}/iclock/devicecmd?SN={serial_example}",
         },
         "machine_fields": [
             {"label": "Cloud / ADMS / Push", "value": "Enable / ON"},
             {"label": "Server Address / Domain Name", "value": host_only or base},
-            {"label": "Server URL (if full URL required)", "value": base},
-            {"label": "Server Port", "value": str(port)},
-            {"label": "HTTPS / SSL", "value": "ON" if parsed.scheme == "https" else "OFF"},
+            {"label": "Server URL (if full URL required)", "value": adms_base},
+            {"label": "Server Port", "value": str(adms_port)},
+            {"label": "HTTPS / SSL", "value": "OFF"},
             {"label": "Serial Number", "value": "Read from device sticker / Comm settings — register it in Admin → Devices first"},
         ],
         "steps": [
@@ -68,14 +77,15 @@ def connection_info(
             "On the biometric machine, open Comm / Network / Cloud / ADMS / Push settings (label varies by firmware).",
             "Enable cloud / ADMS / Push mode.",
             f"Enter server host: {host_only or base}",
-            f"Enter server port: {port}",
-            f"Set HTTPS/SSL to {'ON' if parsed.scheme == 'https' else 'OFF'} to match this server.",
+            f"Enter server port: {adms_port}",
+            "Set HTTPS/SSL to OFF (ADMS uses HTTP on port 80).",
             "Save settings and reboot the device if required by the firmware.",
             "Confirm handshake in Admin → Devices (Last seen) and watch Admin → Punches → Live.",
         ],
         "notes": [
             "Exact menu names differ by ZKTeco firmware — verify against your device manual.",
             "Do not use the device public/NAT IP for identity; the server identifies devices by serial number.",
+            "Devices use HTTP port 80 for /iclock; the admin SPA/API may still use HTTPS on 443.",
             "Hardware compatibility with physical K40 / K40 Pro remains PENDING verification.",
             "Set PUBLIC_SERVER_URL in .env if devices must use a DNS name different from this admin page URL.",
         ],
