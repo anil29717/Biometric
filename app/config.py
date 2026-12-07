@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     api_port: int = 8000
     # Public URL devices should use (e.g. https://attendance.example.com). Empty = detect from request.
     public_server_url: str = ""
-    device_online_timeout_seconds: int = 300
+    # Only mark OFFLINE after this long with no successful /iclock contact.
+    # Keep generous vs device Delay (~30s) so brief network blips don't flap status.
+    device_online_timeout_seconds: int = 1800
     max_request_body_bytes: int = 1_048_576
 
     postgres_host: str = "db"

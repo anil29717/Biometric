@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Download, Radio } from 'lucide-react'
+import { Database, Radio } from 'lucide-react'
 import { PunchesApi, type Punch } from '../../api/client'
 import { formatWhen } from '../../lib/format'
-import { Badge, Button, Field, Input, Msg, Panel } from '../../components/ui'
+import { Badge, Field, Input, Msg, Panel } from '../../components/ui'
 
 const LIVE_MS = 5000
 
@@ -46,12 +46,8 @@ export function PunchesTab() {
     }
   }, [])
 
-  const pullAll = useCallback(
+  const loadStored = useCallback(
     async (silent = false) => {
-      if (!silent) {
-        setAllMsg('')
-        setAllOk(true)
-      }
       const params = new URLSearchParams({ page_size: '200' })
       if (filters.employee_code.trim()) params.set('employee_code', filters.employee_code.trim())
       if (filters.device_serial.trim()) params.set('device_serial', filters.device_serial.trim())
@@ -61,11 +57,11 @@ export function PunchesTab() {
         const data = await PunchesApi.all(params)
         setAll(data.items)
         setAllTotal(data.total)
-        if (!silent) setAllMsg(`${data.total} records`)
+        if (!silent) setAllMsg(`${data.total} in DB`)
         setAllOk(true)
       } catch (err) {
         setAllOk(false)
-        setAllMsg(err instanceof Error ? err.message : 'Pull failed')
+        setAllMsg(err instanceof Error ? err.message : 'DB load failed')
       }
     },
     [filters],
@@ -73,16 +69,21 @@ export function PunchesTab() {
 
   useEffect(() => {
     void loadLive(false)
-    void pullAll(true)
+    void loadStored(true)
     const id = window.setInterval(() => {
       void loadLive(true)
-      void pullAll(true)
+      void loadStored(true)
     }, LIVE_MS)
     return () => window.clearInterval(id)
-  }, [loadLive, pullAll])
+  }, [loadLive, loadStored])
 
   return (
     <div className="grid gap-4">
+      <p className="m-0 text-sm text-muted">
+        Devices push attendance automatically (ADMS). Server saves every punch to Postgres. This
+        page only reads the DB every 5s — no manual pull from the machine.
+      </p>
+
       <Panel>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Radio size={16} className="text-ok" />
@@ -92,6 +93,7 @@ export function PunchesTab() {
             LIVE
           </span>
           <Badge>{liveTotal}</Badge>
+          <span className="text-xs text-muted">auto · 5s · from DB</span>
         </div>
         <Msg text={liveMsg} ok={liveOk} />
         <div className="mt-2 overflow-x-auto">
@@ -111,7 +113,7 @@ export function PunchesTab() {
               {live.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-6 text-center text-muted">
-                    Waiting…
+                    Waiting for device pushes…
                   </td>
                 </tr>
               ) : (
@@ -133,9 +135,11 @@ export function PunchesTab() {
       </Panel>
 
       <Panel>
-        <div className="flex items-center gap-2">
-          <Download size={16} className="text-accent" />
-          <h2 className="m-0 text-base font-semibold">Stored</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Database size={16} className="text-accent" />
+          <h2 className="m-0 text-base font-semibold">All records</h2>
+          <Badge>{allTotal}</Badge>
+          <span className="text-xs text-muted">Postgres · auto every 5s · HRMS API reads same table</span>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <Field label="Employee">
@@ -165,13 +169,6 @@ export function PunchesTab() {
             />
           </Field>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={() => void pullAll()}>
-            <Download size={14} className="mr-2" />
-            Pull
-          </Button>
-          <Badge>{allTotal}</Badge>
-        </div>
         <Msg text={allMsg} ok={allOk} />
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
@@ -189,7 +186,7 @@ export function PunchesTab() {
               {all.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-6 text-center text-muted">
-                    No data
+                    No rows in DB yet
                   </td>
                 </tr>
               ) : (

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 
 from sqlalchemy import func, select
@@ -128,7 +128,14 @@ class DeviceService:
         return device
 
     def refresh_online_status(self, device: Device, persist: bool = True) -> bool:
-        """Update ONLINE/OFFLINE based on last_seen_at and configured timeout."""
+        """
+        Resolve display status for a device.
+
+        ADMS is device-push: the cloud cannot dial the terminal. We therefore do
+        NOT auto-flip to OFFLINE on a timeout (that looked like "our side" killed
+        the device). Once the device has contacted us, status stays ONLINE while
+        active; use last_seen_at to judge freshness. OFFLINE is only via disable.
+        """
         if not device.is_active:
             device.status = DeviceStatus.DISABLED
             if persist:
@@ -141,17 +148,11 @@ class DeviceService:
                 self.db.flush()
             return False
 
-        last_seen = device.last_seen_at
-        if last_seen.tzinfo is None:
-            last_seen = last_seen.replace(tzinfo=timezone.utc)
-
-        online = datetime.now(timezone.utc) - last_seen <= timedelta(
-            seconds=self.settings.device_online_timeout_seconds
-        )
-        device.status = DeviceStatus.ONLINE if online else DeviceStatus.OFFLINE
+        # Keep ONLINE after first successful /iclock contact (no timeout flap).
+        device.status = DeviceStatus.ONLINE
         if persist:
             self.db.flush()
-        return online
+        return True
 
     def touch_heartbeat(self, device: Device) -> None:
         now = datetime.now(timezone.utc)

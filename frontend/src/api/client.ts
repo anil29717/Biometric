@@ -85,11 +85,6 @@ export const DevicesApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  enqueueCommand: (deviceId: number, command_type: string) =>
-    api<Record<string, unknown>>(`/api/v1/devices/${deviceId}/commands`, {
-      method: 'POST',
-      body: JSON.stringify({ command_type }),
-    }),
 }
 
 export const PunchesApi = {

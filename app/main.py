@@ -20,6 +20,7 @@ from app.protocols.adms.receiver import router as adms_router
 from app.security.hardening import security_headers, validate_production_settings
 from app.security.rate_limit import limiter
 from app.services.admin_service import AdminService
+from app.services.device_watch import device_watch_loop
 
 settings = get_settings()
 
@@ -32,6 +33,8 @@ logger = logging.getLogger("biometric-server")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    import asyncio
+
     validate_production_settings(settings)
     logger.info(
         "Starting %s v%s env=%s auth_enabled=%s",
@@ -51,8 +54,15 @@ async def lifespan(_app: FastAPI):
         logger.exception("Admin seed skipped (database may still be migrating)")
     finally:
         db.close()
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+
+    stop = asyncio.Event()
+    watch_task = asyncio.create_task(device_watch_loop(settings, stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await watch_task
+        logger.info("Shutting down %s", settings.app_name)
 
 
 # Production defaults to docs off; set DOCS_ENABLED=true to expose Swagger.

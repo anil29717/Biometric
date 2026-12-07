@@ -15,6 +15,7 @@ def test_handshake_options(client):
     assert "GET OPTION FROM: SIM-HS-001" in response.text
     assert "Realtime=1" in response.text
     assert "Stamp=0" in response.text
+    assert "Delay=5" in response.text
 
 
 def test_heartbeat_getrequest(client, sample_device):

@@ -139,8 +139,13 @@ export function AdminPage() {
         </header>
 
         <main className="p-4 md:p-6">
-          {tab === 'devices' && <DevicesTab />}
-          {tab === 'punches' && <PunchesTab />}
+          {/* Keep Devices + Punches mounted so 5s poll timers always run while admin is open */}
+          <div className={tab === 'devices' ? '' : 'hidden'}>
+            <DevicesTab />
+          </div>
+          <div className={tab === 'punches' ? '' : 'hidden'}>
+            <PunchesTab />
+          </div>
           {tab === 'setup' && <SetupTab />}
           {tab === 'api' && <HrmsApiTab />}
         </main>

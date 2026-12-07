@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Download, Plus, RefreshCw } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { DevicesApi, type Device } from '../../api/client'
 import { formatWhen } from '../../lib/format'
 import { Badge, Button, Field, Input, Msg, Panel, StatusPill } from '../../components/ui'
@@ -11,7 +11,6 @@ export function DevicesTab() {
   const [total, setTotal] = useState(0)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState(true)
-  const [busyId, setBusyId] = useState<number | null>(null)
   const [form, setForm] = useState({
     serial_number: '',
     device_name: '',
@@ -35,23 +34,6 @@ export function DevicesTab() {
     }, REFRESH_MS)
     return () => window.clearInterval(id)
   }, [load])
-
-  async function syncLogs(device: Device) {
-    setBusyId(device.id)
-    setMsg('')
-    setOk(true)
-    try {
-      await DevicesApi.enqueueCommand(device.id, 'DATA_QUERY')
-      await DevicesApi.enqueueCommand(device.id, 'CHECK')
-      setMsg(`Sync queued for ${device.serial_number} — device will upload on next poll`)
-      await load()
-    } catch (err) {
-      setOk(false)
-      setMsg(err instanceof Error ? err.message : 'Sync failed')
-    } finally {
-      setBusyId(null)
-    }
-  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -77,6 +59,11 @@ export function DevicesTab() {
 
   return (
     <div className="grid gap-4">
+      <p className="m-0 text-sm text-muted">
+        Status refreshes every 5s. Devices push punches themselves; the API never dials the
+        machine. After first contact, status stays ONLINE (use Last seen for freshness).
+      </p>
+
       <Panel>
         <div className="flex items-center gap-2">
           <Plus size={16} className="text-accent" />
@@ -127,9 +114,10 @@ export function DevicesTab() {
       </Panel>
 
       <Panel>
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="m-0 text-base font-semibold">Registered</h2>
           <Badge>{total}</Badge>
+          <span className="text-xs text-muted">auto · 5s</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
@@ -140,14 +128,13 @@ export function DevicesTab() {
                 <th className="border-b border-line py-2 pr-2 font-medium">Location</th>
                 <th className="border-b border-line py-2 pr-2 font-medium">Status</th>
                 <th className="border-b border-line py-2 pr-2 font-medium">Last seen</th>
-                <th className="border-b border-line py-2 pr-2 font-medium">Punches</th>
-                <th className="border-b border-line py-2 font-medium">Actions</th>
+                <th className="border-b border-line py-2 font-medium">Punches</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-muted">
+                  <td colSpan={6} className="py-6 text-center text-muted">
                     No devices
                   </td>
                 </tr>
@@ -161,18 +148,7 @@ export function DevicesTab() {
                       <StatusPill status={d.status} />
                     </td>
                     <td className="border-b border-line py-2 pr-2">{formatWhen(d.last_seen_at)}</td>
-                    <td className="border-b border-line py-2 pr-2">{d.total_punches_received}</td>
-                    <td className="border-b border-line py-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={busyId === d.id}
-                        onClick={() => void syncLogs(d)}
-                      >
-                        <Download size={14} className="mr-2" />
-                        Sync logs
-                      </Button>
-                    </td>
+                    <td className="border-b border-line py-2">{d.total_punches_received}</td>
                   </tr>
                 ))
               )}
