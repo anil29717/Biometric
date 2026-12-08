@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import {
+  ClipboardList,
   Cpu,
   Fingerprint,
   KeyRound,
@@ -8,27 +9,32 @@ import {
   LogOut,
   Menu,
   Settings2,
+  Shield,
   UserRound,
   X,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { AccountTab } from './tabs/AccountTab'
+import { AttendanceTab } from './tabs/AttendanceTab'
 import { DevicesTab } from './tabs/DevicesTab'
 import { HrmsApiTab } from './tabs/HrmsApiTab'
 import { PunchesTab } from './tabs/PunchesTab'
 import { SetupTab } from './tabs/SetupTab'
 
 const NAV = [
+  { id: 'attendance', label: 'Attendance', icon: ClipboardList },
   { id: 'devices', label: 'Devices', icon: Cpu },
   { id: 'punches', label: 'Punches', icon: Fingerprint },
   { id: 'setup', label: 'Setup', icon: Settings2 },
   { id: 'api', label: 'API', icon: KeyRound },
+  { id: 'account', label: 'Account', icon: Shield },
 ] as const
 
 type TabId = (typeof NAV)[number]['id']
 
 export function AdminPage() {
   const { user, loading, logout } = useAuth()
-  const [tab, setTab] = useState<TabId>('devices')
+  const [tab, setTab] = useState<TabId>('attendance')
   const [open, setOpen] = useState(false)
 
   if (loading) {
@@ -77,7 +83,7 @@ export function AdminPage() {
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 p-3" aria-label="Main">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Main">
           {NAV.map((item) => {
             const Icon = item.icon
             const isActive = tab === item.id
@@ -100,7 +106,11 @@ export function AdminPage() {
         </nav>
 
         <div className="mt-auto border-t border-line p-3">
-          <div className="mb-2 flex items-center gap-3 rounded-lg bg-panel-2 px-3 py-3">
+          <button
+            type="button"
+            onClick={() => selectTab('account')}
+            className="mb-2 flex w-full items-center gap-3 rounded-lg bg-panel-2 px-3 py-3 text-left transition hover:ring-1 hover:ring-accent/30"
+          >
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/20 text-sm font-semibold text-accent">
               {initial}
             </div>
@@ -108,10 +118,10 @@ export function AdminPage() {
               <p className="m-0 truncate text-sm font-medium text-ink">{user.username}</p>
               <p className="m-0 flex items-center gap-1 truncate text-xs text-muted">
                 <UserRound size={12} />
-                {user.role}
+                {user.role} · password
               </p>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={() => void logout()}
@@ -139,7 +149,9 @@ export function AdminPage() {
         </header>
 
         <main className="p-4 md:p-6">
-          {/* Keep Devices + Punches mounted so 5s poll timers always run while admin is open */}
+          <div className={tab === 'attendance' ? '' : 'hidden'}>
+            <AttendanceTab />
+          </div>
           <div className={tab === 'devices' ? '' : 'hidden'}>
             <DevicesTab />
           </div>
@@ -148,6 +160,7 @@ export function AdminPage() {
           </div>
           {tab === 'setup' && <SetupTab />}
           {tab === 'api' && <HrmsApiTab />}
+          {tab === 'account' && <AccountTab />}
         </main>
       </div>
     </div>

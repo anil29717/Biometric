@@ -16,6 +16,14 @@ export type Device = {
   last_seen_at?: string | null
   total_punches_received: number
   registered_at: string
+  firmware_version?: string | null
+  protocol?: string
+  is_active?: boolean
+  notes?: string | null
+  last_heartbeat_at?: string | null
+  last_attendance_sync_at?: string | null
+  failed_request_count?: number
+  last_error_message?: string | null
 }
 
 export type Punch = {
@@ -38,6 +46,7 @@ export type ListResponse<T> = {
 }
 
 async function parse<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as T
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const detail = (body as { detail?: unknown }).detail
@@ -45,7 +54,7 @@ async function parse<T>(res: Response): Promise<T> {
       typeof detail === 'string'
         ? detail
         : Array.isArray(detail)
-          ? detail.map((d) => d.msg || JSON.stringify(d)).join('; ')
+          ? detail.map((d) => (d as { msg?: string }).msg || JSON.stringify(d)).join('; ')
           : res.statusText
     throw new Error(message || `Request failed (${res.status})`)
   }
@@ -76,14 +85,36 @@ export const AuthApi = {
     }),
   logout: () => api<{ status: string }>('/api/v1/auth/logout', { method: 'POST' }),
   me: () => api<SessionUser>('/api/v1/auth/me'),
+  changePassword: (current_password: string, new_password: string, confirm_password: string) =>
+    api<{ status: string }>('/api/v1/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password, confirm_password }),
+    }),
 }
 
 export const DevicesApi = {
-  list: () => api<ListResponse<Device>>('/api/v1/devices?page_size=200'),
+  list: (location?: string) => {
+    const q = new URLSearchParams({ page_size: '200' })
+    if (location?.trim()) q.set('location_name', location.trim())
+    return api<ListResponse<Device>>(`/api/v1/devices?${q.toString()}`)
+  },
+  get: (id: number) => api<Device>(`/api/v1/devices/${id}`),
   create: (payload: Record<string, unknown>) =>
-    api<Device>('/api/v1/integrations/devices', {
+    api<Device>('/api/v1/devices', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  update: (id: number, payload: Record<string, unknown>) =>
+    api<Device>(`/api/v1/devices/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  remove: (id: number) =>
+    api<void>(`/api/v1/devices/${id}`, { method: 'DELETE' }),
+  enqueueCommand: (deviceId: number, command_type: string) =>
+    api<Record<string, unknown>>(`/api/v1/devices/${deviceId}/commands`, {
+      method: 'POST',
+      body: JSON.stringify({ command_type }),
     }),
 }
 

@@ -158,3 +158,9 @@ class SessionUser(BaseModel):
     username: str
     role: str
     auth_type: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+    confirm_password: str

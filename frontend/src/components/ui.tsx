@@ -15,13 +15,19 @@ export function Button({
   className = '',
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'ghost' | 'danger' | 'icon'
+}) {
   const base =
-    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-px active:translate-y-0 disabled:opacity-50'
+    'inline-flex items-center justify-center rounded-lg text-sm font-semibold transition hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none'
   const styles =
     variant === 'primary'
-      ? 'border border-transparent bg-gradient-to-b from-accent to-accent-2 text-[#07110c]'
-      : 'border border-line bg-transparent text-ink'
+      ? 'border border-transparent bg-gradient-to-b from-accent to-accent-2 px-4 py-2.5 text-[#07110c]'
+      : variant === 'danger'
+        ? 'border border-danger/40 bg-danger/10 px-4 py-2.5 text-danger hover:bg-danger/20'
+        : variant === 'icon'
+          ? 'border border-line bg-panel-2 p-2 text-muted hover:border-accent/50 hover:text-ink'
+          : 'border border-line bg-transparent px-4 py-2.5 text-ink'
   return (
     <button className={`${base} ${styles} ${className}`} {...props}>
       {children}

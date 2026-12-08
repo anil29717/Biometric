@@ -67,3 +67,35 @@ class AdminService:
         user.last_login_at = datetime.now(timezone.utc)
         self.db.flush()
         return user
+
+    def change_password(
+        self,
+        username: str,
+        current_password: str,
+        new_password: str,
+    ) -> AdminUser:
+        """
+        Change password for an authenticated admin.
+
+        Requires the current password. New password must be at least 12 chars
+        and must not match common weak patterns.
+        """
+        user = self.get_by_username(username.strip())
+        if not user or not user.is_active:
+            raise ValueError("Admin user not found or inactive")
+        if not verify_secret(current_password, user.password_hash):
+            raise ValueError("Current password is incorrect")
+
+        new_pw = (new_password or "").strip()
+        if len(new_pw) < 12:
+            raise ValueError("New password must be at least 12 characters")
+        lower = new_pw.lower()
+        weak = ("password", "changeme", "change_me", "admin123", "123456", "default")
+        if any(token in lower for token in weak):
+            raise ValueError("New password is too weak")
+        if verify_secret(new_pw, user.password_hash):
+            raise ValueError("New password must be different from the current password")
+
+        user.password_hash = hash_secret(new_pw)
+        self.db.flush()
+        return user

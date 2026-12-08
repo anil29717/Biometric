@@ -105,6 +105,24 @@ def update_device(
     return DeviceRead.model_validate(device)
 
 
+@router.delete("/{device_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_device(
+    device_id: int,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    auth=Depends(authenticate_admin),
+):
+    """Permanently delete a device (admin session required). Cascades related rows."""
+    require_admin_role(auth)
+    service = DeviceService(db, settings)
+    device = service.get_by_id(device_id)
+    if not device:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+    service.delete_device(device)
+    db.commit()
+    return None
+
+
 @router.get("/{device_id}/status", response_model=DeviceStatusRead)
 def get_device_status(
     device_id: int,

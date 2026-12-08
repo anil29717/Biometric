@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database.session import get_db
 from app.security.authentication import (
+    ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
     SessionUser,
@@ -18,6 +19,7 @@ from app.security.authentication import (
     create_access_token,
     session_cookie_kwargs,
 )
+from app.security.authorization import require_admin_role
 from app.services.admin_service import AdminService
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -109,3 +111,47 @@ def me(auth=Depends(authenticate_admin)):
         role=auth.get("role", "admin"),
         auth_type=auth.get("auth_type", "unknown"),
     )
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    auth=Depends(authenticate_admin),
+):
+    """
+    Change the logged-in admin password.
+
+    Requires current password. Session/API-key auth with admin role only.
+    Does not accept API-key-only callers without an admin subject when possible;
+    subject must resolve to an admin username.
+    """
+    require_admin_role(auth)
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password and confirmation do not match",
+        )
+    if auth.get("auth_type") == "api_key":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Change password with an admin login session, not an API key",
+        )
+    username = (auth.get("subject") or "").strip()
+    if not username or username == "dev":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot change password for this session",
+        )
+    service = AdminService(db)
+    try:
+        service.change_password(
+            username=username,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+        db.commit()
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return {"status": "password_changed"}

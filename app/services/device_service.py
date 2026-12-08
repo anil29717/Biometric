@@ -97,12 +97,21 @@ class DeviceService:
     def update_device(self, device: Device, **fields) -> Device:
         credential = fields.pop("device_credential", None)
         for key, value in fields.items():
+            if key == "is_active":
+                if value is not None:
+                    device.is_active = bool(value)
+                continue
             if value is not None and hasattr(device, key):
                 setattr(device, key, value)
         if credential:
             device.device_credential_hash = hash_secret(credential)
         self.db.flush()
         return device
+
+    def delete_device(self, device: Device) -> None:
+        """Permanently remove a device and cascaded related rows."""
+        self.db.delete(device)
+        self.db.flush()
 
     def get_or_auto_register(self, serial_number: str) -> Device:
         """
